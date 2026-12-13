@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daily Tracker</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <p class="brand">Daily Tracker</p>
+    <input id="search" type="search" placeholder="Cari catatan & halaman" autocomplete="off">
+    <nav class="nav">
+      <button type="button" data-nav="today" id="navToday">Hari ini</button>
+      <button type="button" data-nav="insight" id="navInsight">Insight</button>
+      <button type="button" data-nav="settings" id="navSettings">Pengaturan</button>
+    </nav>
+    <div class="sideHead"><span>Halaman</span><button type="button" class="icon" id="newPage" title="Halaman baru" aria-label="Halaman baru">+</button></div>
+    <nav class="pages" id="pageList"></nav>
+    <div class="sideFoot">
+      <button type="button" class="link" id="pdfSide">Export ke PDF</button>
+      <button type="button" class="link" id="lockNow">Kunci sekarang</button>
+      <button type="button" class="link" id="openFolder">Buka folder data</button>
+      <p class="tiny" id="saveState">Tersimpan</p>
+    </div>
+  </aside>
+  <main class="main" id="main"></main>
+</div>
+<div class="lockscreen" id="lock">
+  <form class="lockbox" id="lockForm" autocomplete="off">
+    <p class="brand">Daily Tracker</p>
+    <h1 id="lockTitle">Masukkan password</h1>
+    <p class="mute" id="lockSub"></p>
+    <label for="pw1">Password</label>
+    <input type="password" id="pw1" required minlength="6">
+    <div id="pw2wrap" hidden><label for="pw2">Ulangi password</label><input type="password" id="pw2" minlength="6"></div>
+    <p class="warn" id="lockWarn" hidden>Penting: password ini dipakai buat mengenkripsi semua catatan lu. Kalau lupa, data nggak bisa dibuka sama sekali, termasuk sama gue. Simpan password-nya di tempat aman.</p>
+    <p class="err" id="lockErr" role="alert"></p>
+    <button type="submit" class="btn go" id="lockBtn">Buka</button>
+  </form>
+</div>
+<div class="updbar" id="updBar" hidden><span id="updMsg"></span><button type="button" id="updBtn">Restart &amp; pasang</button><button type="button" class="later" id="updLater">Nanti</button></div>
+<div class="toast" id="toast" hidden><span id="toastMsg"></span><button type="button" id="toastUndo">Urungkan</button></div>
+<script src="app.js"></script>
+</body>
+</html>

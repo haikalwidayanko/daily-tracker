@@ -1,0 +1,1 @@
+window.__db=null;window.store={load:async()=>window.__db&&JSON.parse(window.__db),save:async d=>{window.__db=JSON.stringify(d);return true},saveSync:d=>{window.__db=JSON.stringify(d);return true},openFolder:async()=>{}};

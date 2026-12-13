@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'">
+<title>Daily Tracker widget</title>
+<link rel="stylesheet" href="widget.css">
+</head>
+<body>
+<header class="bar">
+  <div><p class="clock" id="clock">--.--</p><p class="date" id="date"></p></div>
+  <div class="ctl">
+    <button type="button" id="pin" title="Selalu di atas">Pin</button>
+    <button type="button" id="hide" title="Sembunyikan widget (bisa dimunculkan lagi dari ikon tray)" aria-label="Sembunyikan">×</button>
+  </div>
+</header>
+<main id="body"></main>
+<footer><button type="button" id="open">Buka Daily Tracker</button></footer>
+<script src="widget.js"></script>
+</body>
+</html>

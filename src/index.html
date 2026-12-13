@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; font-src 'self'; img-src 'self' data:">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Daily Tracker</title>
 <link rel="stylesheet" href="app.css">
@@ -10,28 +10,32 @@
 <body>
 <div class="app">
   <aside class="side">
-    <p class="brand">Daily Tracker</p>
-    <input id="search" type="search" placeholder="Cari catatan & halaman" autocomplete="off">
+    <div class="brand"><span class="logo" aria-hidden="true"></span>Daily Tracker</div>
+    <input id="search" type="search" placeholder="Cari  (Ctrl+K)" autocomplete="off">
     <nav class="nav">
-      <button type="button" data-nav="today" id="navToday">Hari ini</button>
-      <button type="button" data-nav="insight" id="navInsight">Insight</button>
-      <button type="button" data-nav="settings" id="navSettings">Pengaturan</button>
+      <button type="button" id="navToday">Hari ini</button>
+      <button type="button" id="navInsight">Insight</button>
+      <button type="button" id="navSettings">Pengaturan</button>
     </nav>
-    <div class="sideHead"><span>Halaman</span><button type="button" class="icon" id="newPage" title="Halaman baru" aria-label="Halaman baru">+</button></div>
+    <div class="sideHead"><span>Area</span></div>
+    <nav class="cats" id="catList"></nav>
+    <div class="sideHead"><span>Halaman</span><button type="button" class="icon" id="newPage" title="Halaman baru (Ctrl+N)" aria-label="Halaman baru">+</button></div>
     <nav class="pages" id="pageList"></nav>
     <div class="sideFoot">
-      <button type="button" class="link" id="pdfSide">Export ke PDF</button>
-      <button type="button" class="link" id="lockNow">Kunci sekarang</button>
-      <button type="button" class="link" id="openFolder">Buka folder data</button>
-      <p class="tiny" id="saveState">Tersimpan</p>
-      <p class="tiny" id="appVer"></p>
+      <div class="footBtns">
+        <button type="button" class="link" id="pdfSide">Export PDF</button>
+        <button type="button" class="link" id="lockNow">Kunci</button>
+        <button type="button" class="link" id="openFolder">Folder data</button>
+      </div>
+      <p class="tiny"><span id="saveState">Tersimpan</span> · <span id="appVer"></span></p>
     </div>
   </aside>
   <main class="main" id="main"></main>
 </div>
+<div class="menu" id="menu" hidden></div>
 <div class="lockscreen" id="lock">
   <form class="lockbox" id="lockForm" autocomplete="off">
-    <p class="brand">Daily Tracker</p>
+    <div class="brand"><span class="logo" aria-hidden="true"></span>Daily Tracker</div>
     <h1 id="lockTitle">Masukkan password</h1>
     <p class="mute" id="lockSub"></p>
     <label for="pw1">Password</label>

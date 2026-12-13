@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, shell, Menu, Tray, nativeImage, screen, powerMonitor, dialog } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, Menu, Tray, nativeImage, screen, powerMonitor, dialog, Notification } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
@@ -13,7 +13,7 @@ const BACKUP_DIR = path.join(DATA_DIR, 'backups');
 const ICON = path.join(__dirname, 'icon.png');
 
 /* ---------- pengaturan (tidak rahasia) ---------- */
-let settings = { widget: true, widgetOnTop: false, widgetPos: null, openAtLogin: true };
+let settings = { widget: true, widgetOnTop: false, widgetPos: null, openAtLogin: true, reminders: true };
 try { Object.assign(settings, JSON.parse(fs.readFileSync(SETTINGS_FILE, 'utf8'))); } catch (e) { /* default */ }
 const saveSettings = () => { try { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.writeFileSync(SETTINGS_FILE, JSON.stringify(settings)); } catch (e) { /* abaikan */ } };
 
@@ -111,7 +111,7 @@ ipcMain.handle('auth:change', async (_e, oldPw, newPw) => {
 });
 ipcMain.handle('auth:lock', () => { lock(); return true; });
 
-function afterUnlock() { refreshTray(); pushWidget(); }
+function afterUnlock() { refreshTray(); pushWidget(); checkReminders(); }
 
 /* ---------- data ---------- */
 ipcMain.handle('data:load', () => session ? session.data : undefined);
@@ -126,6 +126,9 @@ function summary() {
   if (!session || !session.data) return { locked: true };
   const d = session.data, now = new Date(), today = localKey(now);
   const hm = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+  const cats = Array.isArray(d.cats) ? d.cats : [];
+  const col = id => { const c = cats.find(x => x.id === id); return c && /^#[0-9a-f]{6}$/i.test(c.color) ? c.color : null; };
+  const catName = id => cats.find(x => x.id === id)?.name || null;
   const td = d.days?.[today] || { todos: [], habits: {} };
   const todos = (td.todos || []).filter(t => !t.done).sort((a, b) => (a.time ? 0 : 1) - (b.time ? 0 : 1) || String(a.time || '').localeCompare(String(b.time || '')) || (b.pri ? 1 : 0) - (a.pri ? 1 : 0));
   const next = todos.find(t => t.time && t.time >= hm) || null;
@@ -133,10 +136,30 @@ function summary() {
   for (let i = 1; i <= 7 && upcoming.length < 4; i++) {
     const dd = new Date(now); dd.setDate(dd.getDate() + i); const k = localKey(dd);
     for (const t of (d.days?.[k]?.todos || []).filter(t => !t.done).sort((a, b) => String(a.time || '99').localeCompare(String(b.time || '99'))))
-      if (upcoming.length < 4) upcoming.push({ date: k, time: t.time || '', text: t.text });
+      if (upcoming.length < 4) upcoming.push({ date: k, time: t.time || '', text: t.text, color: col(t.cat) });
   }
-  const habits = (d.habits || []).map(h => ({ name: h.name, done: !!td.habits?.[h.id] }));
-  return { locked: false, today, now: hm, todos: todos.map(t => ({ id: t.id, text: t.text, time: t.time || '', pri: !!t.pri })), doneCount: (td.todos || []).filter(t => t.done).length, total: (td.todos || []).length, next: next && { text: next.text, time: next.time }, upcoming, habits };
+  const habits = (d.habits || []).map(h => ({ name: h.name, done: !!td.habits?.[h.id], color: col(h.cat) }));
+  return { locked: false, today, now: hm, todos: todos.map(t => ({ id: t.id, text: t.text, time: t.time || '', pri: !!t.pri, color: col(t.cat) })), doneCount: (td.todos || []).filter(t => t.done).length, total: (td.todos || []).length, next: next && { text: next.text, time: next.time, color: col(next.cat), cat: catName(next.cat) }, upcoming, habits };
+}
+/* ---------- pengingat agenda (notifikasi Windows) ---------- */
+const notified = new Set();
+function checkReminders() {
+  if (!session || !session.data || settings.reminders === false || !Notification.isSupported()) return;
+  const now = new Date(), today = localKey(now), mins = now.getHours() * 60 + now.getMinutes();
+  const cats = Array.isArray(session.data.cats) ? session.data.cats : [];
+  for (const t of session.data.days?.[today]?.todos || []) {
+    if (t.done || !/^\d\d:\d\d$/.test(t.time || '')) continue;
+    const [h, m] = t.time.split(':').map(Number), diff = h * 60 + m - mins;
+    const kind = diff >= 0 && diff <= 10 ? (diff === 0 ? 'now' : 'soon') : null;
+    if (!kind) continue;
+    const id = `${today}|${t.id}|${t.time}|${kind === 'now' ? 'now' : 'soon'}`;
+    if (notified.has(id) || (kind === 'soon' && notified.has(`${today}|${t.id}|${t.time}|now`))) continue;
+    notified.add(id);
+    const c = cats.find(x => x.id === t.cat);
+    const n = new Notification({ title: kind === 'now' ? `Sekarang: ${t.text}` : `${diff} menit lagi: ${t.text}`, body: `Jam ${t.time.replace(':', '.')}${c ? ' · ' + c.name : ''}`, icon: ICON, silent: false });
+    n.on('click', showMain);
+    n.show();
+  }
 }
 function pushWidget() { if (widgetWin && !widgetWin.isDestroyed()) widgetWin.webContents.send('widget:update', summary()); }
 ipcMain.handle('widget:get', () => summary());
@@ -170,19 +193,21 @@ const MOOD = ['', 'Buruk', 'Kurang', 'Biasa', 'Baik', 'Mantap'], ENERGY = ['', '
 function exportHtml(data) {
   const fmt = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); };
   const habitName = Object.fromEntries((data.habits || []).map(h => [h.id, h.name]));
+  const cats = Array.isArray(data.cats) ? data.cats : [];
+  const tag = id => { const c = cats.find(x => x.id === id); if (!c) return ''; const co = /^#[0-9a-f]{6}$/i.test(c.color) ? c.color : '#888'; return ` <span style="font-size:11px;border:1px solid ${co};color:${co};border-radius:9px;padding:0 7px">${escH(c.name)}</span>`; };
   const days = Object.entries(data.days || {}).sort((a, b) => b[0].localeCompare(a[0])).filter(([, d]) => d.mood || d.energy || d.todos?.length || Object.keys(d.habits || {}).length || d.blocks?.some(b => b.text));
   let h = `<div style="font-family:Segoe UI,Arial,sans-serif;max-width:720px;color:#111;line-height:1.5">
   <h1 style="margin:0 0 4px">Daily Tracker</h1><p style="color:#555;margin:0 0 24px">Diekspor ${escH(new Date().toLocaleString('id-ID'))}. ${days.length} hari, ${(data.pages || []).length} halaman.</p>`;
   if ((data.pages || []).length) {
     h += '<h2 style="border-bottom:2px solid #111">Halaman</h2>';
-    for (const p of data.pages) h += `<h3 style="margin-bottom:4px">${escH(p.title || 'Tanpa judul')}</h3>${blocksHtml(p.blocks)}`;
+    for (const p of data.pages) h += `<h3 style="margin-bottom:4px">${escH(p.title || 'Tanpa judul')}${tag(p.cat)}</h3>${blocksHtml(p.blocks)}`;
   }
   h += '<h2 style="border-bottom:2px solid #111;margin-top:32px">Catatan harian</h2>';
   for (const [k, d] of days) {
     const meta = [d.mood ? 'Mood: ' + MOOD[d.mood] : '', d.energy ? 'Energi: ' + ENERGY[d.energy] : ''].filter(Boolean).join(' · ');
     const hb = Object.keys(d.habits || {}).map(id => habitName[id]).filter(Boolean);
     h += `<h3 style="margin:24px 0 2px">${escH(fmt(k))}</h3>${meta ? `<p style="color:#555;margin:0">${escH(meta)}</p>` : ''}`;
-    if (d.todos?.length) h += '<ul>' + d.todos.map(t => `<li>${t.done ? '☑' : '☐'} ${t.time ? escH(t.time) + ' · ' : ''}${escH(t.text)}</li>`).join('') + '</ul>';
+    if (d.todos?.length) h += '<ul>' + d.todos.map(t => `<li>${t.done ? '☑' : '☐'} ${t.time ? escH(t.time) + ' · ' : ''}${escH(t.text)}${tag(t.cat)}</li>`).join('') + '</ul>';
     if (hb.length) h += `<p style="margin:4px 0">Habit selesai: ${escH(hb.join(', '))}</p>`;
     h += blocksHtml(d.blocks);
   }
@@ -264,7 +289,7 @@ function createMain() {
 }
 function createWidget() {
   if (widgetWin && !widgetWin.isDestroyed()) { widgetWin.show(); return; }
-  const wa = screen.getPrimaryDisplay().workArea, W = 320, H = 420;
+  const wa = screen.getPrimaryDisplay().workArea, W = 320, H = 470;
   const pos = settings.widgetPos && screen.getDisplayMatching({ ...settings.widgetPos, width: W, height: H }) ? settings.widgetPos : { x: wa.x + wa.width - W - 24, y: wa.y + 24 };
   widgetWin = new BrowserWindow({
     width: W, height: H, x: pos.x, y: pos.y, frame: false, resizable: false, skipTaskbar: true, maximizable: false, minimizable: false, fullscreenable: false,
@@ -315,6 +340,7 @@ if (!app.requestSingleInstanceLock()) {
     powerMonitor.on('lock-screen', lock);
     powerMonitor.on('suspend', lock);
     setInterval(pushWidget, 60000);
+    setInterval(checkReminders, 20000);
     setupUpdater();
   });
   app.on('before-quit', () => { quitting = true; });

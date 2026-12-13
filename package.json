@@ -1,7 +1,7 @@
 {
   "name": "daily-tracker",
   "productName": "Daily Tracker",
-  "version": "0.9.1",
+  "version": "0.10.0",
   "description": "Daily tracker pribadi: catatan harian, to-do, habit, mood, dan halaman bebas.",
   "main": "src/main.js",
   "author": "haikalwidayanko",

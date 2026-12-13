@@ -290,6 +290,7 @@ function renderInsight() {
     <section class="card" style="margin-bottom:18px"><div class="cardHead"><h2>Mood dan energi</h2><div class="legend"><span>Mood</span><span class="e">Energi</span></div></div>
       <div class="bars">${d30.map(k => { const d = state.days[k] || {}; return `<div class="bar" title="${esc(fmtShort(k))}: mood ${d.mood || '–'}, energi ${d.energy || '–'}"><i style="height:${(d.mood || 0) * 20}%"></i><i class="e" style="height:${(d.energy || 0) * 20}%"></i></div>`; }).join('')}</div>
       <div class="axis"><span>${esc(fmtShort(d30[0]))}</span><span>${esc(fmtShort(d30[14]))}</span><span>Hari ini</span></div>
+      ${moods.length ? '' : '<p class="empty">Isi mood dan energi di halaman Hari ini, nanti grafiknya muncul di sini.</p>'}
     </section>
     <section class="card"><h2>Habit bulan ${esc(monthName)}</h2>
       ${state.habits.length ? `<div class="heat"><table><thead><tr><th></th>${Array.from({ length: dim }, (_, i) => `<th>${i + 1}</th>`).join('')}</tr></thead><tbody>${state.habits.map(h => `<tr><th>${esc(h.name)}</th>${Array.from({ length: dim }, (_, i) => { const k = mk(i + 1); return `<td class="${state.days[k]?.habits?.[h.id] ? 'on' : ''}${k > t ? ' fut' : ''}" title="${esc(fmtShort(k))}"></td>`; }).join('')}</tr>`).join('')}</tbody></table></div>` : '<p class="empty">Belum ada habit.</p>'}
@@ -333,6 +334,7 @@ function showUpdate(u) {
   if (u.status === 'ready' && !updHidden) { $('#updMsg').textContent = `Update ${u.version} siap.`; $('#updBar').hidden = false; }
 }
 window.store.onUpdate(showUpdate);
+window.store.updateGet().then(u => { $('#appVer').textContent = 'Versi ' + (u.enabled === false ? 'dev' : u.current); showUpdate(u); });
 $('#updBtn').addEventListener('click', () => { flush(); window.store.updateInstall(); });
 $('#updLater').addEventListener('click', () => { updHidden = true; $('#updBar').hidden = true; });
 

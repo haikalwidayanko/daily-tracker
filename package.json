@@ -27,7 +27,8 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Daily Tracker"
+      "shortcutName": "Daily Tracker",
+      "artifactName": "Daily-Tracker-Setup-${version}.${ext}"
     },
     "directories": {
       "output": "dist"
